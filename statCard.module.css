@@ -1,0 +1,44 @@
+.card {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: 20px 24px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  transition: all 0.2s ease;
+}
+
+.card:hover {
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-2px);
+}
+
+.label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.value {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  line-height: 1;
+}
+
+.card[data-tone="info"] {
+  border-left: 4px solid var(--info);
+}
+
+.card[data-tone="warn"] {
+  border-left: 4px solid var(--warn);
+}
+
+.card[data-tone="success"] {
+  border-left: 4px solid var(--success);
+}
+

@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { getAuthUser } from "../state/auth.js";
 import { getComplaint, updateComplaintStatus } from "../state/complaints.js";
+import api from "../api/axios.js";
 import styles from "./page.module.css";
 
 const statuses = ["Submitted", "In Review", "Resolved", "Rejected"];
@@ -15,12 +16,32 @@ export function ComplaintDetailsPage() {
   const navigate = useNavigate();
   const user = getAuthUser();
 
-  const complaint = id ? getComplaint(id) : null;
+  const [complaint, setComplaint] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const [nextStatus, setNextStatus] = useState(
-    (complaint && complaint.status) || "Submitted"
-  );
-  const [remarks, setRemarks] = useState(complaint && complaint.remarks ? complaint.remarks : "");
+  const [nextStatus, setNextStatus] = useState("Submitted");
+  const [remarks, setRemarks] = useState("");
+
+  useEffect(() => {
+    if (!id) {
+      navigate('/complaints');
+      return;
+    }
+    const fetchComplaint = async () => {
+      try {
+        const response = await api.get(`/complaints/${id}`);
+        setComplaint(response.data);
+        setNextStatus(response.data.status);
+        setRemarks(response.data.remarks || "");
+      } catch (err) {
+        setError(err.response?.data?.message || 'Failed to fetch complaint');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchComplaint();
+  }, [id, navigate]);
 
   const canModerate = useMemo(
     () => user && (user.role === "admin" || user.role === "faculty"),
@@ -33,6 +54,8 @@ export function ComplaintDetailsPage() {
     (!complaint.createdBy ||
       (user && user.email && complaint.createdBy === user.email));
 
+  if (loading) return <div>Loading...</div>;
+  if (error) return <div>Error: {error}</div>;
   if (!complaint || (isStudent && !isOwner)) {
     return (
       <div className={styles.page}>
@@ -145,13 +168,16 @@ export function ComplaintDetailsPage() {
                 <button
                   className={styles.primaryButton}
                   type="button"
-                  onClick={() => {
-                    updateComplaintStatus(
-                      complaint.id,
-                      nextStatus,
-                      remarks.trim() ? remarks.trim() : undefined
-                    );
-                    navigate(0);
+                  onClick={async () => {
+                    try {
+                      await api.patch(`/complaints/${complaint._id}`, {
+                        status: nextStatus,
+                        remarks: remarks.trim() || undefined
+                      });
+                      setComplaint({ ...complaint, status: nextStatus, remarks: remarks.trim() || undefined });
+                    } catch (err) {
+                      alert('Failed to update complaint');
+                    }
                   }}
                 >
                   Save

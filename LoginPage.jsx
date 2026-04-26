@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, Link } from "react-router-dom";
 import { setAuthUser } from "../state/auth.js";
+import api from "../api/axios.js";
 import styles from "./loginPage.module.css";
 
 export function LoginPage() {
@@ -12,7 +13,6 @@ export function LoginPage() {
     email: "",
     password: "",
     role: "student",
-    name: ""
   });
   const [error, setError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -32,16 +32,18 @@ export function LoginPage() {
 
     setIsSubmitting(true);
     try {
-      const name = form.name.trim() || form.email.split("@")[0] || "Student";
-      setAuthUser({
-        id: crypto.randomUUID(),
-        name,
+      const response = await api.post('/auth/login', {
         email: form.email.trim().toLowerCase(),
-        role: form.role
+        password: form.password,
+        role: form.role,
       });
+      const { token, role: responseRole, user } = response.data;
+      localStorage.setItem('token', token);
+      localStorage.setItem('role', responseRole || form.role);
+      setAuthUser(user);
       navigate(from, { replace: true });
-    } catch {
-      setError("Login failed. Please try again.");
+    } catch (err) {
+      setError(err.response?.data?.message || "Email or password is incorrect");
     } finally {
       setIsSubmitting(false);
     }
@@ -51,7 +53,13 @@ export function LoginPage() {
     <div className={styles.page}>
       <div className={styles.left}>
         <div className={styles.brandBlock}>
-          <div className={styles.logo}>G</div>
+          <div className={styles.logo}>
+            <img
+              src="/grievix-logo.png"
+              alt="Grievix logo"
+              className={styles.logoImg}
+            />
+          </div>
           <div>
             <div className={styles.brandName}>Grievix</div>
             <div className={styles.brandTag}>
@@ -78,21 +86,12 @@ export function LoginPage() {
         <form className={styles.card} onSubmit={onSubmit}>
           <div className={styles.cardHeader}>
             <h2>Login</h2>
-            <p>Use your college credentials (demo only).</p>
+            <p>Use your registered credentials.</p>
           </div>
 
           {error ? <div className={styles.error}>{error}</div> : null}
 
-          <label className={styles.label}>
-            Name (optional)
-            <input
-              className={styles.input}
-              value={form.name}
-              onChange={(e) => setForm((s) => ({ ...s, name: e.target.value }))}
-              placeholder="e.g., Aditi Sharma"
-              autoComplete="name"
-            />
-          </label>
+
 
           <label className={styles.label}>
             Email
@@ -125,13 +124,14 @@ export function LoginPage() {
           </label>
 
           <label className={styles.label}>
-            Login as
+            Role
             <select
               className={styles.input}
               value={form.role}
               onChange={(e) =>
                 setForm((s) => ({ ...s, role: e.target.value }))
               }
+              required
             >
               <option value="student">Student</option>
               <option value="faculty">Faculty</option>
@@ -148,8 +148,7 @@ export function LoginPage() {
           </button>
 
           <div className={styles.helper}>
-            Tip: enter any email + password (min 4 chars). This is a
-            frontend-only demo.
+            <Link to="/register">New user? Register here</Link>
           </div>
         </form>
       </div>

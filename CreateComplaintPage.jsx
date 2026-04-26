@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { createComplaint } from "../state/complaints.js";
 import { getAuthUser } from "../state/auth.js";
+import api from "../api/axios.js";
 import styles from "./page.module.css";
 
 const categories = [
@@ -42,18 +42,16 @@ export function CreateComplaintPage() {
     }
     setIsSubmitting(true);
     try {
-      const created = createComplaint({
+      const response = await api.post('/complaints', {
         title: form.title.trim(),
         description: form.description.trim(),
         category: form.category,
         priority: form.priority,
-        isAnonymous: form.isAnonymous,
-        // createdBy is stored internally for privacy; UI can still show "anonymous"
-        createdBy: user?.email ?? null
+        isAnonymous: form.isAnonymous
       });
-      navigate(`/complaints/${created.id}`);
-    } catch {
-      setError("Could not submit complaint. Please try again.");
+      navigate(`/complaints/${response.data._id}`);
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not submit complaint. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
